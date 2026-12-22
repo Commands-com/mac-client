@@ -4,6 +4,12 @@ Host an AI agent on your Mac or accept an invitation to chat with a shared agent
 
 **Hosting and chat require macOS 26 or later.** Both clients need the [v2 encrypted relay](https://github.com/Commands-com/gateway/blob/main/docs/handshake-v2.md). On macOS 14 and 15 you can still open the app and explore the preview.
 
+## Download
+
+[**Download Commands.com for Mac**](https://github.com/Commands-com/mac-client/releases/latest/download/Commands.com.dmg) · [Release notes and SHA-256 checksum](https://github.com/Commands-com/mac-client/releases/latest)
+
+The signed and notarized disk image works on Apple silicon and Intel Macs. Open it, drag **Commands.com** into **Applications**, and launch the app. Look for the Commands.com icon in your menu bar, then [connect to a gateway](#connect-and-share).
+
 ## Build and open the app
 
 Install Xcode 26 or newer with the macOS 26 SDK or later. Select its command line tools, then run these commands in Terminal.
