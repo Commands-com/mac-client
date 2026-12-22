@@ -2,11 +2,15 @@ import Foundation
 
 /// Bounded byte parser, preserving empty SSE lines and UTF-8 split across packets.
 struct RelaySSEDecoder {
-    var maximumBytes = 2_100_000
+    let maximumBytes: Int
     private var line = Data()
     private var event = Data()
     private var hasData = false
     private var precedingCR = false
+
+    init(maximumBytes: Int = 2_100_000) {
+        self.maximumBytes = maximumBytes
+    }
 
     mutating func append(_ byte: UInt8) throws -> Data? {
         // CR, LF and CRLF are all SSE line endings. Consume CR immediately
