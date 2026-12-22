@@ -110,6 +110,8 @@ final class ExistingAgentProcessTests: XCTestCase {
         let fixture = try Fixture()
         addTeardownBlock { try await fixture.remove() }
         try fixture.launch()
+        // Process.run() can return before Bash opens the script we're about to delete.
+        try await fixture.waitForLauncherReady()
         XCTAssertTrue(try ExistingAgentProcess.isRunning(agent: fixture.agent))
         try FileManager.default.removeItem(at: fixture.agentRoot)
         XCTAssertTrue(try ExistingAgentProcess.isRunning(agent: fixture.agent))
@@ -193,7 +195,14 @@ private final class Fixture {
 
     func launch(extraArguments: [String] = [], executableSignature: Bool = true) throws {
         let script = agentRoot.appendingPathComponent(executableSignature ? "start-agent.sh" : "unrelated.sh")
-        try Data("#!/bin/bash\ntrap 'exit 0' TERM\nwhile :; do /bin/sleep 0.05; done\n".utf8).write(to: script)
+        let launcher = """
+        #!/bin/bash
+        trap 'exit 0' TERM
+        : > "$0.ready" || exit 1
+        while :; do /bin/sleep 0.05; done
+
+        """
+        try Data(launcher.utf8).write(to: script)
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
         process.arguments = [script.path, "--desktop-runtime-token", token, "--desktop-agent-root", agentRoot.path,
                              "--desktop-profile-id", "test-profile"] + extraArguments
@@ -202,6 +211,16 @@ private final class Fixture {
         try process.run()
         launchedAt = NativeFileIO.timestamp()
         try writeMarker()
+    }
+
+    func waitForLauncherReady() async throws {
+        let ready = agentRoot.appendingPathComponent("start-agent.sh.ready")
+        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while !FileManager.default.fileExists(atPath: ready.path) {
+            guard process.isRunning else { throw CommandsError("Synthetic launcher exited before it was ready.") }
+            guard ContinuousClock.now < deadline else { throw CommandsError("Synthetic launcher did not signal readiness.") }
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     func writeMarker(overrides: [String: Any] = [:]) throws {
